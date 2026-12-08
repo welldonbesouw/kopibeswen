@@ -10,7 +10,7 @@ export default function Auth({ handleShowLogin }) {
    const [isOtpSent, setIsOtpSent] = useState(false);
 
    return (
-      <div className="relative flex justify-center z-[9999]">
+      <div className="relative flex justify-center z-[9998]">
          <motion.div
             className="fixed bottom-0 flex flex-col h-5/6 bg-gradient-to-b from-white to-[#F5F5DC] w-full sm:top-[12%] sm:h-3/4 sm:w-[450px] rounded-t-3xl sm:rounded-3xl shadow-xl border-2 border-[#D4AF37] border-opacity-20"
             initial={{ y: 800 }}

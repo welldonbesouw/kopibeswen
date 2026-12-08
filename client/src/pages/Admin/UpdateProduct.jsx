@@ -28,6 +28,16 @@ export default function UpdateProduct() {
       applicableTo: product.applicableTo,
    });
 
+   function handleUpdateCustomization() {
+      updateCustomization(id, {
+         option: productToUpdate.name,
+         price: productToUpdate.price,
+         type: productToUpdate.type,
+         applicableTo: productToUpdate.applicableTo,
+      });
+      history.back();
+   }
+
    return (
       <div className="pt-4">
          <div className="flex justify-end">
@@ -41,14 +51,7 @@ export default function UpdateProduct() {
             <ProductForm
                product={productToUpdate}
                setProduct={setProductToUpdate}
-               handleCustomizationAction={() =>
-                  updateCustomization(id, {
-                     option: productToUpdate.name,
-                     price: productToUpdate.price,
-                     type: productToUpdate.type,
-                     applicableTo: productToUpdate.applicableTo,
-                  })
-               }
+               handleCustomizationAction={() => handleUpdateCustomization()}
                handleProductAction={() =>
                   updateProduct(id, {
                      name: productToUpdate.name,

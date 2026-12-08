@@ -11,6 +11,7 @@ function generateTokens(userId) {
 }
 
 async function storeRefreshToken(sessionId, refreshToken) {
+   console.log("refreshToken is ", refreshToken);
    await redis.set(`session_id: ${sessionId}`, refreshToken, "EX", 60 * 60 * 24 * 30 * 3);
 }
 
@@ -136,10 +137,14 @@ export async function login(req, res) {
             res.status(201);
          }
 
+         console.log("generating token");
          const { accessToken, refreshToken } = generateTokens(user._id);
+         console.log("storing refresh token");
          await storeRefreshToken(sessionId, refreshToken);
+         console.log("setting cookies");
          setCookies(res, accessToken, sessionId);
 
+         console.log("user is ", user);
          // req.user = user;
          res.json(user);
       } else {

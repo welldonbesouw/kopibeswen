@@ -71,13 +71,13 @@ export default function Menu() {
             {categories.map((category) => (
                <div key={category}>
                   <h1
-                     className="bg-[#D4AE37]/40 text-lg text-[#6F4E37] font-bold px-3 mb-4 py-1 rounded-lg"
+                     className="bg-[#D4AE37]/40 text-lg text-[#6F4E37] font-bold px-3 mb-4 py-1 rounded-lg sm:w-[600px] mx-auto md:w-[670px] lg:w-11/12"
                      data-category={category}
                      ref={categoryRef[category]}>
                      {category[0].toUpperCase() + category.slice(1)}
                   </h1>
                   {/* mapping products for each category */}
-                  <div className="grid grid-cols-2 gap-2">
+                  <div className="grid grid-cols-2 gap-2 md:grid-cols-3 md:w-[700px] mx-auto lg:grid-cols-4 lg:w-11/12">
                      {products
                         .filter((product) => product.category === category)
                         .map((product) => (

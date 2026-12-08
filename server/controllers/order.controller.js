@@ -27,36 +27,71 @@ export async function getOrderItems(req, res) {
    }
 }
 
+export async function getOrder(req, res) {
+   const user = req.user;
+   try {
+      // Find the pending order for the user, populate product and customizations
+      const order = await Order.findOne({ user: user.id, status: "pending" })
+         .populate({
+            path: "items.product",
+            select: "name price",
+         })
+         .populate({
+            path: "items.customizations",
+            select: "name price",
+         });
+
+      if (!order) {
+         return res.status(404).json({ message: "No pending order found." });
+      }
+
+      res.json(order);
+   } catch (error) {
+      console.log("Error in getOrder controller", error.message);
+      res.status(500).json({ message: "Server error", error: error.message });
+   }
+}
+
 export async function addOrder(req, res) {
    const { productId } = req.params;
    const { customizations, quantity } = req.body;
    const user = req.user;
 
    try {
-      let order = await Order.findOne({ user, status: "pending" });
+      // trying to replace this code
+      // let order = await Order.findOne({ user, status: "pending" });
 
-      if (!order || order.length === 0) {
-         order = await Order.create({
-            user,
-            items: [],
-         });
-      }
+      // if (!order || order.length === 0) {
+      //    order = await Order.create({
+      //       user,
+      //       items: [],
+      //    });
+      // }
+
+      // Find or create a pending order for the user
+      let order = await Order.findOneAndUpdate({ user, status: "pending" }, { $setOnInsert: { user, items: [] } }, { new: true, upsert: true });
 
       const product = await Product.findById(productId);
       if (!product) {
          return res.status(404).json({ message: "Product not found" });
       }
 
-      let amount = product.price;
+      // trying to replace this code
+      // let amount = product.price;
+
+      // trying to replace this code
+      // let customizationItems = [];
+      // if (customizations && customizations.length > 0) {
+      //    customizationItems = await Customization.find({ _id: { $in: customizations } });
+      //    customizationItems.forEach((custom) => {
+      //       amount += custom.price;
+      //    });
+      // }
 
       // find customization items then add the prices to the amount of order item
-      let customizationItems = [];
-      if (customizations && customizations.length > 0) {
-         customizationItems = await Customization.find({ _id: { $in: customizations } });
-         customizationItems.forEach((custom) => {
-            amount += custom.price;
-         });
-      }
+      const customizationItems = await Customization.find({ _id: { $in: customizations } });
+      const customizationPrice = customizationItems.reduce((sum, item) => sum + item.price, 0);
+      const amount = product.price + customizationPrice;
 
       // compare customizations
       function areArraysEqual(arr1, arr2) {
@@ -71,8 +106,7 @@ export async function addOrder(req, res) {
       // add quantity and amount if order & customizations are the same, otherwise create new order item
       const existingItem = order.items.find((item) => item.product.toString() === productId && areArraysEqual(item.customizations, customizations));
       if (existingItem) {
-         existingItem.quantity += 1;
-         // existingItem.amount += amount;
+         existingItem.quantity += quantity;
       } else {
          order.items.push({ product: productId, quantity, amount, customizations });
       }
@@ -102,30 +136,36 @@ export async function addOrder(req, res) {
 //    }
 // }
 
-export async function removeFromOrder(req, res) {
-   const { orderItemId } = req.params;
-   const user = req.user;
+// trying to replace this code
+// export async function removeFromOrder(req, res) {
+//    const { orderItemId } = req.params;
+//    const user = req.user;
+//    try {
+//       const order = await Order.findOne({ user, status: "pending" });
+//       if (!order) return res.status(404).json({ message: "Order not found" });
+//       order.items = order.items.filter((item) => item.id !== orderItemId);
+
+//       await order.save();
+
+//       res.json(order.items);
+//    } catch (error) {
+//       console.log("Error in removeFromOrder controller", error.message);
+//       res.status(500).json({ message: "Server error", error: error.message });
+//    }
+// }
+
+export async function deleteOrderItem(req, res) {
+   const { orderId, orderItemId } = req.params;
    try {
-      const order = await Order.findOne({ user, status: "pending" });
-      if (!order) return res.status(404).json({ message: "Order not found" });
-      order.items = order.items.filter((item) => item.id !== orderItemId);
+      const order = await Order.findByIdAndUpdate(orderId, { $pull: { items: { _id: orderItemId } } }, { new: true });
 
-      await order.save();
+      if (!order) {
+         return res.status(404).json({ message: "Order or order item not found." });
+      }
 
-      res.json(order.items);
+      res.json(order);
    } catch (error) {
-      console.log("Error in removeFromOrder controller", error.message);
-      res.status(500).json({ message: "Server error", error: error.message });
-   }
-}
-
-export async function cancelOrder(req, res) {
-   const { orderId } = req.params;
-   try {
-      await Order.findByIdAndDelete(orderId);
-      res.json({ message: "Order cancelled" });
-   } catch (error) {
-      console.log("Error in cancelOrder controller", error.message);
+      console.log("Error in deleteOrderItem controller", error.message);
       res.status(500).json({ message: "Server error", error: error.message });
    }
 }
@@ -140,7 +180,7 @@ export async function updateQuantity(req, res) {
       const orderItem = order.items.find((item) => item.id === orderItemId);
       if (orderItem) {
          if (quantity === 0) {
-            orderItem = orderItem.filter((item) => item.id !== orderItemId);
+            order.items = order.items.filter((item) => item.id !== orderItemId);
             await order.save();
             return res.json(order);
          }
@@ -155,6 +195,16 @@ export async function updateQuantity(req, res) {
    }
 }
 
+export async function cancelOrder(req, res) {
+   const { orderId } = req.params;
+   try {
+      await Order.findByIdAndDelete(orderId);
+      res.json({ message: "Order cancelled" });
+   } catch (error) {
+      console.log("Error in cancelOrder controller", error.message);
+      res.status(500).json({ message: "Server error", error: error.message });
+   }
+}
 // async function storeOrderDetails(userId, order) {
 //    await redis.set(`order_details: ${userId}`, JSON.stringify(order), "EX", 60 * 60 * 24);
 // }

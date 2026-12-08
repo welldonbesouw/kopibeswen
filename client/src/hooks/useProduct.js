@@ -28,7 +28,7 @@ export const useProduct = create((set) => ({
       set({ loading: true });
       try {
          const res = await axios.get("/customizations");
-         set({ customizations: res.data, loading: false });
+         set({ customizations: res.data.sort((a, b) => a.option.localeCompare(b.option)), loading: false });
       } catch (error) {
          set({ loading: false });
          toast.error(error.response.data.error || "Failed to get customizations.");
